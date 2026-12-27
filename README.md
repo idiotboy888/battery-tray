@@ -1,49 +1,51 @@
 # Battery Tray
 
-ไอคอนเดียวที่มุมขวาล่างของ Windows แสดงเปอร์เซ็นต์แบตของเมาส์และคีย์บอร์ดไร้สาย
+A single Windows tray icon that shows the battery level of your wireless mouse (top row) and keyboard (bottom row).
 
-*One Windows tray icon showing the battery level of a wireless mouse (top) and keyboard (bottom).*
+## Usage
 
-## วิธีใช้
+1. Download all the files into the same folder.
+2. Double-click `BatteryTray.vbs`.
+3. If you don't see the icon, click the **^** arrow in the bottom-right corner of the taskbar and drag the icon out.
 
-1. ดาวน์โหลดไฟล์ทั้งหมดไว้ในโฟลเดอร์เดียวกัน
-2. ดับเบิลคลิก `BatteryTray.vbs`
-3. ถ้าไม่เห็นไอคอน ให้กดลูกศร **^** ที่มุมขวาล่าง แล้วลากไอคอนออกมา
+Right-click the icon for **Refresh now** or **Exit**. Battery levels update every 60 seconds. Hover over the icon to see the device names and percentages (the tooltip is in Thai).
 
-คลิกขวาที่ไอคอนเพื่อเลือก **Refresh now** หรือ **Exit** ค่าแบตอัปเดตเองทุก 60 วินาที
+## Colors
 
-## ความหมายของสี
-
-| สี | ความหมาย |
+| Color | Meaning |
 |---|---|
-| เขียว | มากกว่า 35% |
-| ส้ม | 16–35% |
-| แดง | ไม่เกิน 15% |
-| ฟ้า | กำลังชาร์จ (เฉพาะเมาส์ Logitech) |
-| สีจาง | ค่าล่าสุดที่อ่านได้ (อุปกรณ์หลับหรือหลุดการเชื่อมต่อ) |
-| `--` | ยังอ่านไม่ได้ |
+| Green | Above 35% |
+| Orange | 16–35% |
+| Red | 15% or less |
+| Blue | Charging (Logitech mouse only) |
+| Faded | Last known value (device is asleep or disconnected) |
+| `--` | No reading yet |
 
-## อุปกรณ์ที่ทดสอบแล้ว
+## Tested devices
 
-| อุปกรณ์ | การเชื่อมต่อ | ผล |
+| Device | Connection | Result |
 |---|---|---|
-| Logitech PRO WIRELESS | ตัวรับ LIGHTSPEED (`046D:C539`) | ใช้ได้ ค่าประมาณจากแรงดันแบต |
-| NuPhy Kick75 (NuPhyIO) | Bluetooth | ใช้ได้ |
-| NuPhy Kick75 (NuPhyIO) | ดองเกิล 2.4G | อ่านไม่ได้ |
+| Logitech PRO WIRELESS | LIGHTSPEED receiver (`046D:C539`) | Works; percentage is estimated from battery voltage |
+| NuPhy Kick75 (NuPhyIO version) | Bluetooth | Works |
+| NuPhy Kick75 (NuPhyIO version) | 2.4G dongle | Not supported; no known way to read the battery |
 
-ทดสอบบน Windows 11 กับ Windows PowerShell 5.1
+Tested on Windows 11 with Windows PowerShell 5.1.
 
-## ใช้กับอุปกรณ์อื่น
+## Using other devices
 
-แก้รายการ `$Devices` ใน `BatteryTray.ps1`
+Edit the `$Devices` list in `BatteryTray.ps1`:
 
-- `logitech`: ใส่ `VidPid` ของตัวรับ และ `Slot` ของอุปกรณ์
-- `bluetooth`: ใส่ชื่ออุปกรณ์ใน `Match` ใช้ได้กับอุปกรณ์ที่ส่งค่าแบตให้ Windows
+- `logitech`: set `VidPid` to your receiver's ID and `Slot` to the device's slot on that receiver.
+- `bluetooth`: set `Match` to part of the device's name. This works for devices that report their battery level to Windows.
 
-## ไฟล์
+## Files
 
-- `BatteryTray.vbs`: เปิดโปรแกรมโดยไม่มีหน้าต่างดำ
-- `BatteryTray.ps1`: ไอคอนและการอัปเดต
-- `HidBattery.cs`: อ่านแบต Logitech ผ่านโปรโตคอล HID++
+- `BatteryTray.vbs`: starts the app without a console window
+- `BatteryTray.ps1`: draws the icon and refreshes the readings
+- `HidBattery.cs`: reads Logitech battery levels over the HID++ protocol
 
-โปรเจกต์นี้ไม่ได้เกี่ยวข้องกับ Logitech หรือ NuPhy
+## License
+
+[MIT](LICENSE)
+
+This project is not affiliated with Logitech or NuPhy.
