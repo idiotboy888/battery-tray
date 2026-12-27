@@ -143,32 +143,79 @@ public static class HidBattery
 
     static byte[] Hidpp(SafeFileHandle h, byte dev, byte feat, byte func, params byte[] args)
     {
+        return HidppT(h, 1500, dev, feat, func, args);
+    }
+
+    static byte[] HidppT(SafeFileHandle h, int timeoutMs, byte dev, byte feat, byte func, params byte[] args)
+    {
         var req = new byte[20];
         req[0] = 0x11; req[1] = dev; req[2] = feat; req[3] = (byte)((func << 4) | SWID);
         for (int i = 0; i < args.Length && i < 16; i++) req[4 + i] = args[i];
         if (!Write(h, req)) return null;
-        var deadline = DateTime.Now.AddMilliseconds(1500);
+        var deadline = DateTime.Now.AddMilliseconds(timeoutMs);
         while (DateTime.Now < deadline)
         {
-            var r = Read(h, 20, 300);
+            var r = Read(h, 20, Math.Min(300, timeoutMs));
             if (r == null) continue;
-            if (r[1] != dev) continue;
+            if (r[0] != 0x11 || r[1] != dev) continue;
             if (r[2] == 0xFF && r[3] == feat) return null; // error
             if (r[2] == feat && r[3] == req[3]) return r;
         }
         return null;
     }
 
-    /// Returns percent 0-100, or -1 if unknown. charging set when charging.
-    public static int LogitechBattery(string vidPid, byte dev, out bool charging, out string info)
+    public class LogiDevice { public string Path; public byte Slot; public string Kind; public string Name; }
+
+    /// Finds awake Logitech mice and keyboards on every receiver or cable. Read-only queries.
+    public static List<LogiDevice> ScanLogitech()
     {
-        charging = false; info = "";
-        var paths = FindPaths(vidPid, 0xFF00, 0x0002); // HID++ long report collection
+        var found = new List<LogiDevice>();
+        var paths = FindPaths("vid_046d", 0xFF00, 0x0002);
+        paths.AddRange(FindPaths("vid_046d", 0xFF43, 0x0202)); // newer wired devices
         foreach (var path in paths)
         {
             using (var h = Open(path))
             {
                 if (h.IsInvalid) continue;
+                foreach (byte slot in new byte[] { 0xFF, 1, 2, 3, 4, 5, 6 }) // 0xFF = connected by cable
+                {
+                    var r = HidppT(h, 300, slot, 0x00, 0, 0x00, 0x05); // feature 0x0005: device name and type
+                    if (r == null || r[4] == 0) continue;
+                    byte feat = r[4];
+                    var t = Hidpp(h, slot, feat, 2);
+                    if (t == null) continue;
+                    string kind = t[4] == 0 ? "keyboard" : (t[4] == 3 || t[4] == 4 || t[4] == 5) ? "mouse" : null;
+                    if (kind == null) continue;
+                    found.Add(new LogiDevice { Path = path, Slot = slot, Kind = kind, Name = ReadName(h, slot, feat) });
+                    if (slot == 0xFF) break;
+                }
+            }
+        }
+        return found;
+    }
+
+    static string ReadName(SafeFileHandle h, byte slot, byte feat)
+    {
+        var c = Hidpp(h, slot, feat, 0);
+        if (c == null) return "Logitech";
+        int len = c[4]; var sb = new System.Text.StringBuilder();
+        while (sb.Length < len)
+        {
+            var p = Hidpp(h, slot, feat, 1, (byte)sb.Length);
+            if (p == null || p[4] == 0) break;
+            for (int i = 4; i < 20 && sb.Length < len && p[i] != 0; i++) sb.Append((char)p[i]);
+        }
+        return sb.Length == 0 ? "Logitech" : sb.ToString();
+    }
+
+    /// Returns percent 0-100, or -1 if unknown. charging set when charging.
+    public static int LogitechBattery(string path, byte dev, out bool charging, out string info)
+    {
+        charging = false; info = "";
+        {
+            using (var h = Open(path))
+            {
+                if (h.IsInvalid) { info = "receiver not found"; return -1; }
                 // feature 0x1004 Unified Battery
                 var r = Hidpp(h, dev, 0x00, 0, 0x10, 0x04);
                 if (r != null && r[4] != 0)
@@ -204,7 +251,6 @@ public static class HidBattery
                 info = "no battery feature (device asleep?)";
             }
         }
-        if (paths.Count == 0) info = "receiver not found";
         return -1;
     }
 
@@ -217,12 +263,5 @@ public static class HidBattery
             if (mv >= t[i, 0])
                 return t[i, 1] + (mv - t[i, 0]) * (t[i - 1, 1] - t[i, 1]) / (t[i - 1, 0] - t[i, 0]);
         return 0;
-    }
-
-    // ---------- Bluetooth (Windows-reported) ----------
-    public static int BluetoothBattery(string nameMatch)
-    {
-        // handled from PowerShell side via Get-PnpDeviceProperty
-        return -1;
     }
 }

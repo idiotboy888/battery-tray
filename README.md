@@ -31,17 +31,30 @@ Right-click the icon for **Refresh now** or **Exit**. Battery levels update ever
 
 Tested on Windows 11 with Windows PowerShell 5.1.
 
-## Using other devices
+## Which devices work
 
-Edit the `$Devices` list in `BatteryTray.ps1`:
+Your mouse and keyboard are found automatically.
 
-- `logitech`: set `VidPid` to your receiver's ID and `Slot` to the device's slot on that receiver.
-- `bluetooth`: set `Match` to part of the device's name. This works for devices that report their battery level to Windows.
+| Connection | Support |
+|---|---|
+| Bluetooth, any brand | Works if the device reports its battery level to Windows |
+| Logitech USB receiver or cable | Should work with devices that use HID++ 2.0 |
+| 2.4G dongles from other brands | Not supported; each brand uses its own protocol |
+
+Only the devices listed under "Tested devices" have been tested. The icon shows one mouse and one keyboard.
+
+If you have several and the wrong one is shown, put part of the right device's name in `$Prefer` at the top of `BatteryTray.ps1`:
+
+```powershell
+$Prefer = @{ mouse = 'MX Master'; keyboard = '' }
+```
+
+Then choose **Exit** from the icon's menu and start `BatteryTray.vbs` again. If a device was asleep and is missing, wake it and choose **Refresh now**.
 
 ## Files
 
 - `BatteryTray.vbs`: starts the app without a console window
-- `BatteryTray.ps1`: draws the icon and refreshes the readings
+- `BatteryTray.ps1`: finds the devices, draws the icon and refreshes the readings
 - `HidBattery.cs`: reads Logitech battery levels over the HID++ protocol
 
 ## License
